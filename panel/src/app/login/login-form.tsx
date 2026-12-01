@@ -10,7 +10,10 @@ export function LoginForm({ desde }: { desde?: string }) {
   return (
     <form action={action} className="grid gap-4" noValidate>
       {desde && <input type="hidden" name="desde" value={desde} />}
+      {/* React 19 vacía el formulario al terminar la acción, también con
+          error: la key lo vuelve a montar con el mail que se había escrito. */}
       <Field
+        key={state.email ?? "inicial"}
         label="Mail"
         name="email"
         type="email"

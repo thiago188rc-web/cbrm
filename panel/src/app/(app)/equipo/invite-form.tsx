@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useRef } from "react";
+import { useActionState, useRef } from "react";
 import { invitar, type LinkState } from "./actions";
 import { Field, FormMessage, SelectField } from "@/components/ui/field";
 import { SubmitButton } from "@/components/ui/submit-button";
@@ -10,9 +10,6 @@ import { LinkResult } from "./link-result";
 export function InviteForm({ roles }: { roles: Role[] }) {
   const [state, action] = useActionState<LinkState, FormData>(invitar, {});
   const form = useRef<HTMLFormElement>(null);
-  useEffect(() => {
-    if (state.link) form.current?.reset();
-  }, [state.link]);
 
   return (
     <section aria-labelledby="invitar-t" className="border border-line rounded-[var(--radius)] bg-surface p-5 grid gap-5">
@@ -24,10 +21,18 @@ export function InviteForm({ roles }: { roles: Role[] }) {
           Se genera un link de un solo uso para que la persona cree su contraseña.
         </p>
       </div>
-      <form ref={form} action={action} className="grid gap-4 sm:grid-cols-2" noValidate>
-        <Field label="Nombre" name="full_name" autoComplete="off" required maxLength={120} />
-        <Field label="Mail" name="email" type="email" inputMode="email" autoComplete="off" required />
-        <SelectField label="Rol" name="role" defaultValue="" required>
+      {/* React 19 vacía el formulario al terminar la acción, también con
+          error: la key lo vuelve a montar con lo que se había escrito. */}
+      <form
+        key={JSON.stringify(state.valores ?? {})}
+        ref={form}
+        action={action}
+        className="grid gap-4 sm:grid-cols-2"
+        noValidate
+      >
+        <Field label="Nombre" name="full_name" autoComplete="off" required maxLength={120} defaultValue={state.valores?.full_name} />
+        <Field label="Mail" name="email" type="email" inputMode="email" autoComplete="off" required defaultValue={state.valores?.email} />
+        <SelectField label="Rol" name="role" defaultValue={state.valores?.role ?? ""} required>
           <option value="" disabled>
             Elegí un rol
           </option>

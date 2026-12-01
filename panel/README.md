@@ -48,17 +48,23 @@ operaciones) y `rm_vendedor` (preparado). RM no puede crear ni tocar cuentas de 
 
 ## Puesta en marcha
 
-1. **Supabase:** crear el proyecto (región `sa-east-1`). En Authentication:
-   - desactivar el registro abierto (*Allow new users to sign up* → off);
-   - *Email OTP Expiration*: 86400 (24 h) para que el link de invitación no venza en 1 h;
-   - *Site URL*: la URL del panel.
-2. **Variables:** copiar `.env.example` a `.env.local` y completar URL, clave publicable y
-   clave secreta (Project Settings → API Keys).
-3. **Migraciones:** `npx supabase@3.4.0 login`, `npx supabase@3.4.0 link --project-ref <ref>`,
-   `npx supabase@3.4.0 db push` (desde la raíz del repo).
+Proyecto de Supabase: `rm-growth-os` (ref `dcodiiwrmdehkwgwepfo`, São Paulo), en la
+organización "Cabinas desarmables rm".
+
+> **CLI de Supabase en esta máquina:** usar `npx supabase@3.5.0 … --agent no`. Desde la
+> v3 el CLI detecta si lo corre un agente de IA (variables `AI_AGENT`, `CLAUDECODE`, que la
+> terminal de VS Code hereda de Claude Code) y pasa a modo JSON sin preguntas: por eso el
+> `login` fallaba. El token queda en el Administrador de credenciales de Windows.
+
+1. **Variables:** `panel/.env.local` (no se sube). Ver `.env.example`. Incluye
+   `SUPABASE_DB_PASSWORD`, que solo usa el CLI para aplicar migraciones.
+2. **Migraciones:** `npx supabase@3.5.0 db push --remote --agent no` (desde la raíz, con
+   `SUPABASE_DB_PASSWORD` exportada).
+3. **Auth de producción:** ver `../supabase/remoto/README.md` (sin registro abierto,
+   contraseña mínima 10, links de 24 h). Nunca hacer `config push` del `config.jsonc` local.
 4. **Primer administrador:**
    `node --env-file=.env.local scripts/invite-first-admin.mjs mail@nexa.com "Nombre"`.
-   Devuelve el link para crear la contraseña. Después, todo se invita desde **Equipo**.
+   Después, todo se invita desde **Equipo**.
 5. `npm run dev` → http://localhost:3000
 
 ## Comandos
@@ -68,7 +74,11 @@ npm run dev         # desarrollo
 npm run build       # build de producción
 npm run typecheck   # TypeScript
 npm run test:db     # migraciones + pruebas de permisos (RLS) sobre Postgres real (PGlite)
+node --env-file=.env.local scripts/verify-remote-etapa1.mjs   # las mismas pruebas contra el Supabase real
 ```
+
+`verify-remote-etapa1.mjs` crea usuarios de prueba temporales, entra con cada uno con su
+sesión real y prueba qué puede leer y escribir; al terminar borra todo lo que creó.
 
 `test:db` corre las migraciones sobre un Postgres embebido con el esquema `auth` de
 Supabase simulado y prueba, rol por rol, qué puede leer y escribir cada uno. Cada etapa

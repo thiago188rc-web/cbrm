@@ -7,7 +7,14 @@ import { createAdminClient, registrarAccion } from "@/lib/supabase/admin";
 import { ADMIN_ROLES, ROLES, puedeGestionar, type Role } from "@/lib/roles";
 import { PANEL_URL } from "@/lib/env";
 
-export type LinkState = { error?: string; link?: string; para?: string; ok?: string };
+export type LinkState = {
+  error?: string;
+  link?: string;
+  para?: string;
+  ok?: string;
+  /* Lo que se había escrito, para no perderlo si hay error. */
+  valores?: { email?: string; full_name?: string; role?: string };
+};
 
 const linkDe = (hashed: string, type: "invite" | "recovery") =>
   `${PANEL_URL}/auth/confirm?token_hash=${encodeURIComponent(hashed)}&type=${type}`;
@@ -38,10 +45,15 @@ const invitarSchema = z.object({
 
 export async function invitar(_prev: LinkState, formData: FormData): Promise<LinkState> {
   const actor = await requireRole(ADMIN_ROLES);
-  const parsed = invitarSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message };
+  const valores = {
+    email: String(formData.get("email") ?? ""),
+    full_name: String(formData.get("full_name") ?? ""),
+    role: String(formData.get("role") ?? ""),
+  };
+  const parsed = invitarSchema.safeParse(valores);
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message, valores };
   const { email, full_name, role } = parsed.data;
-  if (!puedeGestionar(actor.role, role)) return { error: "No podés dar ese rol." };
+  if (!puedeGestionar(actor.role, role)) return { error: "No podés dar ese rol.", valores };
 
   const admin = createAdminClient(actor.id);
   const { data, error } = await admin.auth.admin.generateLink({ type: "invite", email });
@@ -51,6 +63,7 @@ export async function invitar(_prev: LinkState, formData: FormData): Promise<Lin
       error: existe
         ? "Ese mail ya tiene cuenta. Si no puede entrar, generale un link de recuperación."
         : "No se pudo crear la invitación. Probá de nuevo.",
+      valores,
     };
   }
 
@@ -64,7 +77,7 @@ export async function invitar(_prev: LinkState, formData: FormData): Promise<Lin
   if (perfilError) {
     /* Sin perfil la cuenta no sirve: se deshace para no dejar usuarios huérfanos. */
     await admin.auth.admin.deleteUser(data.user.id);
-    return { error: "No se pudo crear el perfil. Probá de nuevo." };
+    return { error: "No se pudo crear el perfil. Probá de nuevo.", valores };
   }
 
   await registrarAccion(actor.id, "member.invite_link", "profiles", data.user.id, { email, role });

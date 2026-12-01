@@ -17,5 +17,9 @@ export function fechaHora(iso: string | null | undefined) {
     year: "numeric",
     hour: "2-digit",
     minute: "2-digit",
-  }).format(new Date(iso));
+    /* 24 h: "20:18" y no "08:18 p. m.", que se corta en columnas angostas. */
+    hourCycle: "h23",
+  })
+    .format(new Date(iso))
+    .replace(",", "");
 }

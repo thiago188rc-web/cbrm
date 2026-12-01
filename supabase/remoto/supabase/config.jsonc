@@ -1,0 +1,12 @@
+{
+  "project_id": "rm-growth-os",
+  "auth": {
+    "site_url": "https://panel.cabinasdesarmablesrm.com",
+    "additional_redirect_urls": ["http://localhost:3000", "https://panel.cabinasdesarmablesrm.com"],
+    "enable_signup": false,
+    "minimum_password_length": 10,
+    "email": {
+      "otp_expiry": 86400
+    }
+  }
+}
