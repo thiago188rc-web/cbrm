@@ -1,0 +1,8 @@
+# Lo que nunca se sube a Vercel como código fuente del panel.
+# Las variables de producción se cargan en Vercel (Settings → Environment Variables).
+.env*
+!.env.example
+node_modules
+.next
+.vercel
+*.log
